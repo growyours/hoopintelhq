@@ -40,6 +40,11 @@ for (const [n, re] of [['canonical', /rel="canonical" href="([^"]+)"/], ['og:url
   ok(html.match(re)?.[1].startsWith(O + '/'), `${n} uses ${O}`);
 const ld = JSON.parse(html.match(/application\/ld\+json">([\s\S]*?)<\/script>/)[1]);
 ok(ld.url === O + '/' && ld.mainEntity.url === O + '/' && ld.mainEntity.logo === O + '/icon-512.png', 'JSON-LD url and logo absolute');
+const lds = [...html.matchAll(/<script type="application\/ld\+json">([\s\S]*?)<\/script>/g)].map(m => JSON.parse(m[1]));
+const expectedAlt = ["Hoops Intel HQ", "HoopIntel", "Hoop HQ", "@thehoopsintelhq"];
+ok(Array.isArray(ld.mainEntity.alternateName) && expectedAlt.every(n => ld.mainEntity.alternateName.includes(n)), 'JSON-LD Organization alternateName includes brand variants');
+const ws = lds.find(x => x['@type'] === 'WebSite');
+ok(ws && ws.name === 'Hoop Intel HQ' && ws.url === O + '/' && Array.isArray(ws.alternateName) && expectedAlt.every(n => ws.alternateName.includes(n)), 'JSON-LD WebSite block with brand alternateName');
 ok(readFileSync(join(root, 'robots.txt'), 'utf8').includes(`Sitemap: ${O}/sitemap.xml`), 'robots sitemap line');
 ok(readFileSync(join(root, 'sitemap.xml'), 'utf8').includes(`<loc>${O}/</loc>`), 'sitemap loc');
 ok(!/hoopintelhq\.vercel\.app/.test(html + readFileSync(join(root, 'robots.txt'), 'utf8') + readFileSync(join(root, 'sitemap.xml'), 'utf8')), 'no vercel.app self-references left');
